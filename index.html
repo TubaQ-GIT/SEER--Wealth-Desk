@@ -40,7 +40,8 @@ pre{background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:10
 <main>
 <section id="onboard" class="on"><h2>Onboard client</h2>
 <div class="grid">
-<div><label for="cname">Client name</label><input id="cname" data-testid="client-name"></div>
+<div><label for="cfirst">First name</label><input id="cfirst" data-testid="client-first-name" autocomplete="given-name"></div>
+<div><label for="clast">Last name</label><input id="clast" data-testid="client-last-name" autocomplete="family-name"></div>
 <div><label for="cemail">Email</label><input id="cemail" data-testid="client-email"></div>
 <div><label for="cid">National ID (6–12 letters/digits)</label><input id="cid" data-testid="client-id"></div>
 <div><label for="crisk">Risk profile</label><select id="crisk" data-testid="client-risk"><option value="">Select</option><option>Conservative</option><option>Moderate</option><option>Aggressive</option></select></div>
@@ -49,7 +50,7 @@ pre{background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:10
 </div>
 <button class="p" id="btn-create" data-testid="create-client">Create client</button><button class="s" id="btn-clear">Clear</button>
 <div class="msg" id="m1" role="status"></div>
-<p class="hint">Test ideas: empty fields, bad email, deposit below 1,000, duplicate email, KYC = Not yet.</p></section>
+<p class="hint">Test ideas: empty fields (first/last name),bad email, deposit below 1,000, duplicate email, KYC = Not yet.</p></section>
 
 <section id="portfolio"><h2>Portfolio</h2>
 <label for="pclient">Client</label><select id="pclient" data-testid="portfolio-client"></select>
@@ -92,11 +93,11 @@ function renderO(){$("otab").tBodies[0].innerHTML=orders.length?orders.map(o=>`<
 function est(){const f=FUNDS.find(x=>x.c==$("ofund").value),q=+$("oqty").value||0;$("oest").textContent="Estimated value: "+gbp(q*f.p)}
 function refresh(){opts();renderP();renderO();est()}
 $("pclient").onchange=renderP;$("ofund").onchange=est;$("oqty").oninput=est;
-$("btn-clear").onclick=()=>{["cname","cemail","cid","crisk","cdep","cterms"].forEach(i=>$(i).value="");$("m1").className="msg"};
-$("btn-create").onclick=()=>{const n=$("cname").value.trim(),e=$("cemail").value.trim().toLowerCase(),id=$("cid").value.trim(),r=$("crisk").value,d=parseFloat($("cdep").value),k=$("cterms").value;
-let er=null;if(!n)er="Client name is required.";else if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))er="Enter a valid email address.";else if(!/^[A-Za-z0-9]{6,12}$/.test(id))er="National ID must be 6–12 letters or digits.";else if(!r)er="Select a risk profile.";else if(!(d>=1000))er="Minimum initial deposit is £1,000.";else if(k!=="yes")er="KYC consent must be confirmed.";else if(clients.some(c=>c.email===e))er="A client with this email already exists.";
+$("btn-clear").onclick=()=>{["cfirst","clast","cemail","cid","crisk","cdep","cterms"].forEach(i=>$(i).value="");$("m1").className="msg"};
+$("btn-create").onclick=()=>{const fn=$("cfirst").value.trim(),ln=$("clast").value.trim(),n=(fn+" "+ln).trim(),e=$("cemail").value.trim().toLowerCase(),id=$("cid").value.trim(),r=$("crisk").value,d=parseFloat($("cdep").value),k=$("cterms").value;
+let er=null;if(!fn)er="First name is required.";else if(!ln)er="Last name is required.";else if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))er="Enter a valid email address.";else if(!/^[A-Za-z0-9]{6,12}$/.test(id))er="National ID must be 6–12 letters or digits.";else if(!r)er="Select a risk profile.";else if(!(d>=1000))er="Minimum initial deposit is £1,000.";else if(k!=="yes")er="KYC consent must be confirmed.";else if(clients.some(c=>c.email===e))er="A client with this email already exists.";
 if(er){log("POST /clients 400 "+er);return msg("m1",er,false)}
-const c={id:"C"+(++seq),name:n,email:e,risk:r,cash:d,hold:{}};clients.push(c);log("POST /clients 201 "+c.id);msg("m1",`Client created: ${c.id} (${n}). Cash ${gbp(d)}.`,true);refresh();$("btn-clear").click();$("m1").className="msg ok";$("m1").textContent=`Client created: ${c.id} (${n}). Cash ${gbp(d)}.`}
+const c={id:"C"+(++seq),first:fn,last:ln,name:n,email:e,risk:r,cash:d,hold:{}};clients.push(c);log("POST /clients 201 "+c.id);msg("m1",`Client created: ${c.id} (${n}). Cash ${gbp(d)}.`,true);refresh();$("btn-clear").click();$("m1").className="msg ok";$("m1").textContent=`Client created: ${c.id} (${n}). Cash ${gbp(d)}.`}
 $("btn-order").onclick=()=>{const c=clients.find(x=>x.id==$("oclient").value),f=FUNDS.find(x=>x.c==$("ofund").value),s=$("oside").value,q=+$("oqty").value;
 let er=null;if(!c)er="Create a client first.";else if(!Number.isInteger(q)||q<=0)er="Units must be a whole number above zero.";
 else if(s=="Buy"&&!ALLOW[c.risk].includes(f.r))er=`Suitability check failed: ${c.risk} clients cannot buy ${f.r}-risk funds.`;
